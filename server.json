@@ -8,11 +8,20 @@
     "url": "https://github.com/Arclay-tn/automatic-qa-mcp",
     "source": "github"
   },
-  "version": "0.2.0",
+  "version": "0.2.1",
   "remotes": [
     {
       "type": "streamable-http",
       "url": "https://automatic-qa.arclay.tn/mcp"
+    }
+  ],
+  "icons": [
+    {
+      "src": "https://raw.githubusercontent.com/Arclay-tn/automatic-qa-mcp/main/assets/logo-400.png",
+      "mimeType": "image/png",
+      "sizes": [
+        "400x400"
+      ]
     }
   ]
 }

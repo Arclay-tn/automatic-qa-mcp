@@ -1,6 +1,6 @@
 {
   "name": "@arclay/automatic-qa-mcp",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "MCP server that scans a public website with the free Automatic QA grader and returns findings plus ready-to-paste fix prompts for Lovable, Cursor, Bolt and Claude Code.",
   "mcpName": "tn.arclay/automatic-qa",
   "type": "module",
