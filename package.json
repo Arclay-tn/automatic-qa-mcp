@@ -1,0 +1,60 @@
+{
+  "name": "@arclay/automatic-qa-mcp",
+  "version": "0.2.0",
+  "description": "MCP server that scans a public website with the free Automatic QA grader and returns findings plus ready-to-paste fix prompts for Lovable, Cursor, Bolt and Claude Code.",
+  "mcpName": "tn.arclay/automatic-qa",
+  "type": "module",
+  "license": "MIT",
+  "author": "Anas Charfi <contact@arclay.tn> (https://arclay.tn)",
+  "homepage": "https://automatic-qa.arclay.tn",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Arclay-tn/automatic-qa-mcp.git"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "security",
+    "security-headers",
+    "qa",
+    "vibe-coding",
+    "lovable",
+    "cursor",
+    "bolt",
+    "claude-code"
+  ],
+  "bin": {
+    "automatic-qa-mcp": "dist/index.js"
+  },
+  "main": "dist/index.js",
+  "files": [
+    "dist",
+    "integrations",
+    "server.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "prepublishOnly": "pnpm build",
+    "smoke": "node scripts/smoke.mjs"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.8.3",
+    "vite": "8.3.7",
+    "vitest": "^4.1.12"
+  }
+}

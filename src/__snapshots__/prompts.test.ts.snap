@@ -1,0 +1,250 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`fix prompt snapshots > CSP, claude-code 1`] = `
+"Fix this website security finding in this repository: "Missing Content-Security-Policy" (Medium). Inspect the code and hosting config first, make the smallest correct change, then run the verification below and report the result.
+
+Scanned site: demo.example.org
+
+Why it matters: A CSP limits which scripts, styles and connections a page may load, which blunts cross-site scripting and injected third-party code. A wrong policy breaks the site, so introduce it in report-only mode first.
+
+First find how the site is served: look for vercel.json, netlify.toml, _headers, next.config.*, a Dockerfile or nginx config, and a server entry such as an Express app. Use the mechanism the project already has and do not add a second one.
+
+Steps:
+1. Phase 1, report-only: ship the Content-Security-Policy-Report-Only header below. It blocks nothing; the browser console lists what an enforced policy would have blocked.
+2. Browse the real site (login, checkout, every page that loads widgets) with the console open. For each violation, add only the specific origin you trust to the matching directive (for example your Supabase URL in connect-src, your analytics host in script-src). Do not add a bare https: or * to script-src.
+3. Inline scripts and event-handler attributes are blocked by script-src 'self'. Move them to files, or use per-request nonces if your framework supports them. Avoid 'unsafe-inline' and 'unsafe-eval' for scripts.
+4. Phase 2, enforce: when the console is clean for a few days, rename the header to Content-Security-Policy with the same value. Keep the report-only copy only if you are still tuning.
+
+Header to send on every response:
+Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'
+
+Vercel: add to vercel.json (merge into an existing "headers" array if there is one):
+\`\`\`json
+{
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy-Report-Only",
+          "value": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'"
+        }
+      ]
+    }
+  ]
+}
+\`\`\`
+Netlify or Cloudflare Pages: add to a file named \`_headers\` in the published folder (for Vite or CRA that is \`public/_headers\`):
+\`\`\`
+/*
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'
+\`\`\`
+Next.js: add inside the object exported from next.config.js (merge with any existing headers()):
+\`\`\`js
+async headers() {
+  return [
+    {
+      source: '/(.*)',
+      headers: [
+        { key: 'Content-Security-Policy-Report-Only', value: "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'" },
+      ],
+    },
+  ];
+},
+\`\`\`
+nginx: inside the server block:
+\`\`\`nginx
+add_header Content-Security-Policy-Report-Only "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'" always;
+\`\`\`
+
+Cautions:
+- Do not enforce the policy in the first deploy: skipping the report-only phase is the usual way a CSP takes a site down.
+- frame-ancestors is not part of the starter value because browsers ignore it in report-only mode; it is covered by the frame-protection finding.
+
+After the change, run these checks against the deployed URL (or local dev server) and show the output:
+- curl -sI https://YOUR-DOMAIN/ | grep -i 'content-security-policy'
+- Open the site with the browser console open: no unexpected violations during normal use.
+- Re-run the Automatic QA scan after switching to the enforcing header.
+
+Replace YOUR-DOMAIN with the real domain. If the Automatic QA MCP server is available, call scan_url again afterwards and confirm this finding is gone."
+`;
+
+exports[`fix prompt snapshots > HSTS, lovable 1`] = `
+"Fix this website security finding in my project: "Missing Strict-Transport-Security (HSTS)" (Medium). Make the code changes yourself, keep the app working, and tell me anything I must do outside the code (dashboard settings, key rotation).
+
+Why it matters: Tells browsers to always use HTTPS for your domain, so a visitor on a hostile network cannot be downgraded to plain HTTP. Only effective on HTTPS responses.
+
+First work out how the site is served. Response headers are set by the host, not by React code. If the project deploys through Lovable's own hosting and no header configuration is available there, tell me plainly and give me the file to use once I put the site behind a host that supports custom headers (Vercel, Netlify or Cloudflare Pages). Do not claim a header is fixed if only a <meta> tag was added: browsers ignore a <meta> tag for frame-ancestors and for report-only policies.
+
+Steps:
+1. Confirm the whole site already works over HTTPS and that http:// redirects to https://.
+2. Add the header to every HTTPS response. If you are unsure, deploy with max-age=300 first, confirm nothing breaks, then raise it to 31536000 (one year).
+3. Only add includeSubDomains once every subdomain serves HTTPS. Do not add preload unless you have read the hstspreload.org requirements: browsers keep it for a long time and removal is slow.
+
+Header to send on every response:
+Strict-Transport-Security: max-age=31536000
+
+Vercel: add to vercel.json (merge into an existing "headers" array if there is one):
+\`\`\`json
+{
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Strict-Transport-Security",
+          "value": "max-age=31536000"
+        }
+      ]
+    }
+  ]
+}
+\`\`\`
+Netlify or Cloudflare Pages: add to a file named \`_headers\` in the published folder (for Vite or CRA that is \`public/_headers\`):
+\`\`\`
+/*
+  Strict-Transport-Security: max-age=31536000
+\`\`\`
+Next.js: add inside the object exported from next.config.js (merge with any existing headers()):
+\`\`\`js
+async headers() {
+  return [
+    {
+      source: '/(.*)',
+      headers: [
+        { key: 'Strict-Transport-Security', value: "max-age=31536000" },
+      ],
+    },
+  ];
+},
+\`\`\`
+nginx: inside the server block:
+\`\`\`nginx
+add_header Strict-Transport-Security "max-age=31536000" always;
+\`\`\`
+
+After the change, tell me how to check it:
+- curl -sI https://YOUR-DOMAIN/ | grep -i '^Strict-Transport-Security:'
+- Re-run the Automatic QA scan: this finding should disappear."
+`;
+
+exports[`fix prompt snapshots > Supabase RLS, cursor 1`] = `
+"Fix this website security finding in this repository: "Supabase anon key in the browser: verify Row Level Security" (Info). Search the codebase to find the relevant config and code first, make the smallest correct change, and do not touch unrelated files.
+
+Why it matters: The anon key is public by design, so it is not a leak. It does mean Row Level Security (RLS) is the only thing protecting your data: a table without RLS is readable and writable by anyone with the anon key.
+
+Steps:
+1. In the Supabase SQL editor list tables that have RLS disabled: select schemaname, tablename from pg_tables where schemaname = 'public' and not rowsecurity;
+2. For every table that is not meant to be fully public, run: alter table public.<table> enable row level security;
+3. Add explicit policies. With RLS enabled and no policy, access is denied, so the app will fail until you add them. Example (rows owned by the signed-in user): create policy "own rows read" on public.<table> for select using (auth.uid() = user_id); and matching insert (with check), update and delete policies.
+4. Never write using (true) or with check (true) on a table with private data. Review policies that grant to the anon role.
+5. Check Storage: buckets must not be public unless every file in them is meant to be public, and storage.objects needs policies too.
+6. Views bypass RLS by default; create them with security_invoker = true (Postgres 15+). Functions marked security definer run with the owner's rights, so review them.
+7. Open Supabase dashboard, Advisors, Security Advisor and clear every warning it lists.
+
+Cautions:
+- This check only sees that an anon key is in the bundle. It cannot tell you which tables lack RLS: run the SQL above against your own project.
+
+After the change, verify with:
+- Run the pg_tables query again: no private table should show rowsecurity = false.
+- From a signed-out browser, call the table through the Supabase client with the anon key: it must return no rows or an error.
+
+Replace YOUR-DOMAIN with the real domain. If the Automatic QA MCP server is available, call scan_url again afterwards and confirm this finding is gone."
+`;
+
+exports[`fix prompt snapshots > frame protection, lovable 1`] = `
+"Fix this website security finding in my project: "No clickjacking protection (frame-ancestors / X-Frame-Options)" (Medium). Make the code changes yourself, keep the app working, and tell me anything I must do outside the code (dashboard settings, key rotation).
+
+Why it matters: Without it any other site can embed yours in an invisible iframe and trick visitors into clicking on it (clickjacking).
+
+First work out how the site is served. Response headers are set by the host, not by React code. If the project deploys through Lovable's own hosting and no header configuration is available there, tell me plainly and give me the file to use once I put the site behind a host that supports custom headers (Vercel, Netlify or Cloudflare Pages). Do not claim a header is fixed if only a <meta> tag was added: browsers ignore a <meta> tag for frame-ancestors and for report-only policies.
+
+Steps:
+1. Decide whether anyone legitimately embeds your pages (a widget, a Notion/Shopify embed, a preview). If not, use frame-ancestors 'none'; otherwise list the exact trusted origins after 'self'.
+2. Send it as a Content-Security-Policy header containing only frame-ancestors 'self'. If you later add a full CSP, merge frame-ancestors into it instead of sending two policies that disagree.
+3. Optionally also send X-Frame-Options: SAMEORIGIN for very old browsers. It must not conflict with frame-ancestors.
+4. frame-ancestors only works as an HTTP header, not in a <meta> tag.
+
+Header to send on every response:
+Content-Security-Policy: frame-ancestors 'self'
+
+Vercel: add to vercel.json (merge into an existing "headers" array if there is one):
+\`\`\`json
+{
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'self'"
+        }
+      ]
+    }
+  ]
+}
+\`\`\`
+Netlify or Cloudflare Pages: add to a file named \`_headers\` in the published folder (for Vite or CRA that is \`public/_headers\`):
+\`\`\`
+/*
+  Content-Security-Policy: frame-ancestors 'self'
+\`\`\`
+Next.js: add inside the object exported from next.config.js (merge with any existing headers()):
+\`\`\`js
+async headers() {
+  return [
+    {
+      source: '/(.*)',
+      headers: [
+        { key: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
+      ],
+    },
+  ];
+},
+\`\`\`
+nginx: inside the server block:
+\`\`\`nginx
+add_header Content-Security-Policy "frame-ancestors 'self'" always;
+\`\`\`
+
+Cautions:
+- A header named Content-Security-Policy that contains only frame-ancestors does not restrict scripts or styles, so it is safe to ship before the full CSP.
+
+After the change, tell me how to check it:
+- curl -sI https://YOUR-DOMAIN/ | grep -i '^Content-Security-Policy:'
+- Re-run the Automatic QA scan: this finding should disappear."
+`;
+
+exports[`fix prompt snapshots > service_role, bolt 1`] = `
+"Fix this website security finding in my project: "Supabase service_role key exposed in the browser bundle" (Critical). Edit the files directly, keep every existing feature working, and list any step I must do outside the project (dashboard, key rotation, hosting settings).
+
+Why it matters: The service_role key bypasses Row Level Security. Anyone who opens the page source can read, change or delete every table.
+
+Steps:
+1. Rotate immediately: Supabase dashboard, Project Settings, API (JWT keys / API keys), generate a new service_role key or roll the JWT secret. The old key keeps working until you do.
+2. Treat the old key as compromised: check the provider usage logs for activity you do not recognise, and remove it from git history if it was ever committed.
+3. Find where the key enters the frontend. Variables prefixed VITE_, NEXT_PUBLIC_, REACT_APP_, PUBLIC_ or EXPO_PUBLIC_ are inlined into the browser bundle, and so is anything imported in a client component. Remove the key from those variables.
+4. Move every call that needs the key to server-side code (an API route, server action, serverless or edge function) that reads it from a server-only environment variable. The browser should call your own endpoint, never the provider with the secret.
+5. Redeploy with the new key set only as a server-side environment variable.
+
+After the change, tell me how to check it:
+- Search the built output for the key prefix (for example \`grep -r "sk_live_" dist .next build\`): no match must remain.
+- Re-run the Automatic QA scan: the finding should disappear."
+`;
+
+exports[`fix prompt snapshots > source maps, claude-code 1`] = `
+"Fix this website security finding in this repository: "Source maps referenced in production JavaScript" (Low). Inspect the code and hosting config first, make the smallest correct change, then run the verification below and report the result.
+
+Why it matters: Public .map files hand out your original, unminified source code (component names, comments, internal routes), which makes it far easier to find flaws and to look for secrets.
+
+Steps:
+1. Vite: make sure build.sourcemap is false (the default) in vite.config. Next.js: leave productionBrowserSourceMaps unset or false. Create React App: build with GENERATE_SOURCEMAP=false. Webpack: use devtool: false for production.
+2. If you need maps for error tracking (Sentry and similar), generate them, upload them to the tracker during the build, then delete the .map files and the sourceMappingURL comments from the deployed output (Sentry CLI: sourcemaps upload, then a delete step or the plugin option that removes them).
+3. Check that the deploy output contains no .map files and that no JS file ends with //# sourceMappingURL=.
+
+After the change, run these checks against the deployed URL (or local dev server) and show the output:
+- curl -s https://YOUR-DOMAIN/ | grep -o 'src="[^"]*\\.js"' to find the bundle, then request BUNDLE_URL.map: expect 404.
+- Re-run the Automatic QA scan.
+
+Replace YOUR-DOMAIN with the real domain. If the Automatic QA MCP server is available, call scan_url again afterwards and confirm this finding is gone."
+`;

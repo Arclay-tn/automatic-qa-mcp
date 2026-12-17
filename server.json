@@ -1,0 +1,18 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "tn.arclay/automatic-qa",
+  "title": "Automatic QA",
+  "description": "Check a live app for exposed API keys, source maps and missing security headers; get fix prompts.",
+  "websiteUrl": "https://automatic-qa.arclay.tn/integrations/mcp",
+  "repository": {
+    "url": "https://github.com/Arclay-tn/automatic-qa-mcp",
+    "source": "github"
+  },
+  "version": "0.2.0",
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://automatic-qa.arclay.tn/mcp"
+    }
+  ]
+}
