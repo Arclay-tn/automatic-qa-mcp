@@ -11,8 +11,11 @@ export interface CatalogEntry {
   severity: Severity;
   /** What it is and why it matters, plain language. */
   summary: string;
-  /** Ordered fix steps, tool independent. */
-  steps: string[];
+  /**
+   * Ordered fix steps, tool independent. Only for findings whose fix is free: this package is public, so a paid fix must
+   * not be in it. Those stay on the server.
+   */
+  steps?: string[];
   /** Response headers to add; snippets for each hosting style are generated from this single source. */
   headers?: HeaderFix[];
   /** Extra text appended to the fix prompt (SQL, cautions). */
@@ -20,13 +23,6 @@ export interface CatalogEntry {
   /** How to confirm the fix. */
   verify: string[];
 }
-
-/**
- * A starter CSP for the report-only trial. frame-ancestors is deliberately absent: browsers ignore it in
- * Report-Only mode, so it is delivered by the separate frame-protection fix.
- */
-export const CSP_REPORT_ONLY_VALUE =
-  "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:; connect-src 'self' https:; object-src 'none'; base-uri 'self'; form-action 'self'";
 
 const headerEntry = (
   id: string,
@@ -45,6 +41,15 @@ const headerEntry = (
   steps,
   notes,
   verify: [`curl -sI https://YOUR-DOMAIN/ | grep -i '^${header.name}:'`, 'Re-run the Automatic QA scan: this finding should disappear.'],
+});
+
+/** A header whose fix is part of the paid audit: what it is, why it matters and how to see that it is there. */
+const describedHeader = (id: string, title: string, severity: Severity, summary: string, header: string): CatalogEntry => ({
+  id,
+  title,
+  severity,
+  summary,
+  verify: [`curl -sI https://YOUR-DOMAIN/ | grep -i '^${header}:'`, 'Re-run the Automatic QA scan: this finding should disappear.'],
 });
 
 const LEAK_VERIFY = [
@@ -80,80 +85,47 @@ export const CATALOG: readonly CatalogEntry[] = [
       'Only add includeSubDomains once every subdomain serves HTTPS. Do not add preload unless you have read the hstspreload.org requirements: browsers keep it for a long time and removal is slow.',
     ]
   ),
-  {
-    id: 'header.csp',
-    title: 'Missing Content-Security-Policy',
-    severity: 'medium',
-    summary:
-      'A CSP limits which scripts, styles and connections a page may load, which blunts cross-site scripting and injected third-party code. A wrong policy breaks the site, so introduce it in report-only mode first.',
-    headers: [{ name: 'Content-Security-Policy-Report-Only', value: CSP_REPORT_ONLY_VALUE }],
-    steps: [
-      'Phase 1, report-only: ship the Content-Security-Policy-Report-Only header below. It blocks nothing; the browser console lists what an enforced policy would have blocked.',
-      'Browse the real site (login, checkout, every page that loads widgets) with the console open. For each violation, add only the specific origin you trust to the matching directive (for example your Supabase URL in connect-src, your analytics host in script-src). Do not add a bare https: or * to script-src.',
-      'Inline scripts and event-handler attributes are blocked by script-src \'self\'. Move them to files, or use per-request nonces if your framework supports them. Avoid \'unsafe-inline\' and \'unsafe-eval\' for scripts.',
-      'Phase 2, enforce: when the console is clean for a few days, rename the header to Content-Security-Policy with the same value. Keep the report-only copy only if you are still tuning.',
-    ],
-    notes: [
-      'Do not enforce the policy in the first deploy: skipping the report-only phase is the usual way a CSP takes a site down.',
-      'frame-ancestors is not part of the starter value because browsers ignore it in report-only mode; it is covered by the frame-protection finding.',
-    ],
-    verify: [
-      "curl -sI https://YOUR-DOMAIN/ | grep -i 'content-security-policy'",
-      'Open the site with the browser console open: no unexpected violations during normal use.',
-      'Re-run the Automatic QA scan after switching to the enforcing header.',
-    ],
-  },
-  headerEntry(
+  describedHeader(
+    'header.csp',
+    'Missing Content-Security-Policy',
+    'medium',
+    'A CSP limits which scripts, styles and connections a page may load, which blunts cross-site scripting and injected third-party code. A wrong policy breaks the site, so introduce it with care.',
+    'Content-Security-Policy'
+  ),
+  describedHeader(
     'header.x-content-type-options',
     'Missing X-Content-Type-Options',
     'low',
     'Stops browsers from guessing a file type (MIME sniffing), which can turn an uploaded text file into executed script.',
-    { name: 'X-Content-Type-Options', value: 'nosniff' },
-    ['Add the header with the value nosniff to every response. It has no other options and does not break normal sites.']
+    'X-Content-Type-Options'
   ),
-  headerEntry(
+  describedHeader(
     'header.frame-protection',
     'No clickjacking protection (frame-ancestors / X-Frame-Options)',
     'medium',
     'Without it any other site can embed yours in an invisible iframe and trick visitors into clicking on it (clickjacking).',
-    { name: 'Content-Security-Policy', value: "frame-ancestors 'self'" },
-    [
-      "Decide whether anyone legitimately embeds your pages (a widget, a Notion/Shopify embed, a preview). If not, use frame-ancestors 'none'; otherwise list the exact trusted origins after 'self'.",
-      "Send it as a Content-Security-Policy header containing only frame-ancestors 'self'. If you later add a full CSP, merge frame-ancestors into it instead of sending two policies that disagree.",
-      'Optionally also send X-Frame-Options: SAMEORIGIN for very old browsers. It must not conflict with frame-ancestors.',
-      'frame-ancestors only works as an HTTP header, not in a <meta> tag.',
-    ],
-    ["A header named Content-Security-Policy that contains only frame-ancestors does not restrict scripts or styles, so it is safe to ship before the full CSP."]
+    'Content-Security-Policy'
   ),
-  headerEntry(
+  describedHeader(
     'header.referrer-policy',
     'Missing Referrer-Policy',
     'low',
     'Controls how much of the page URL is sent to other sites when a visitor clicks a link or loads a resource. Full URLs can contain tokens or private paths.',
-    { name: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
-    ['Add the header with strict-origin-when-cross-origin: full URL for same-site requests, only the origin for other sites, nothing on an HTTPS to HTTP downgrade.']
+    'Referrer-Policy'
   ),
-  headerEntry(
+  describedHeader(
     'header.permissions-policy',
     'Missing Permissions-Policy',
     'low',
     'Lets you switch off powerful browser features (camera, microphone, location) for your page and any embedded third-party frame.',
-    { name: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=()' },
-    [
-      'List the browser features your site does not use and disable them. The starter value disables camera, microphone, geolocation and payment.',
-      'Remove an entry from the list if the site really uses that feature, for example drop microphone=() if you record audio, or payment=() if you use the Payment Request API (Stripe Elements/Apple Pay).',
-    ]
+    'Permissions-Policy'
   ),
-  headerEntry(
+  describedHeader(
     'header.coop',
     'Missing Cross-Origin-Opener-Policy',
     'low',
     'Isolates your page from windows opened by or opening it, protecting against cross-window attacks and enabling stronger browser isolation.',
-    { name: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
-    [
-      'Add the header. same-origin-allow-popups is the safe default: it keeps popups you open (OAuth/Google sign-in, payment windows) working.',
-      'Use the stricter same-origin only if you do not open or receive cross-origin popups; test your login and payment flows before shipping it.',
-    ]
+    'Cross-Origin-Opener-Policy'
   ),
   {
     id: 'https.missing',
@@ -270,11 +242,6 @@ export const CATALOG: readonly CatalogEntry[] = [
     severity: 'low',
     summary:
       'Public .map files hand out your original, unminified source code (component names, comments, internal routes), which makes it far easier to find flaws and to look for secrets.',
-    steps: [
-      'Vite: make sure build.sourcemap is false (the default) in vite.config. Next.js: leave productionBrowserSourceMaps unset or false. Create React App: build with GENERATE_SOURCEMAP=false. Webpack: use devtool: false for production.',
-      'If you need maps for error tracking (Sentry and similar), generate them, upload them to the tracker during the build, then delete the .map files and the sourceMappingURL comments from the deployed output (Sentry CLI: sourcemaps upload, then a delete step or the plugin option that removes them).',
-      'Check that the deploy output contains no .map files and that no JS file ends with //# sourceMappingURL=.',
-    ],
     verify: [
       'curl -s https://YOUR-DOMAIN/ | grep -o \'src="[^"]*\\.js"\' to find the bundle, then request BUNDLE_URL.map: expect 404.',
       'Re-run the Automatic QA scan.',

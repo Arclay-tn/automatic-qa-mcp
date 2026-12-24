@@ -3,6 +3,9 @@ import type { CatalogEntry, HeaderFix } from './catalog.js';
 export const TOOLS = ['lovable', 'cursor', 'bolt', 'claude-code'] as const;
 export type FixTool = (typeof TOOLS)[number];
 
+/** An entry that carries its fix. */
+export type FixableEntry = CatalogEntry & { steps: string[] };
+
 const SEVERITY_LABEL = { critical: 'Critical', high: 'High', medium: 'Medium', low: 'Low', info: 'Info' } as const;
 
 /** Snippets for the common hosting styles, generated from the one headers list so they cannot drift apart. */
@@ -76,7 +79,7 @@ const VERIFY_INTRO: Record<FixTool, string> = {
 };
 
 /** Deterministic, paste-ready prompt. Pure function of (entry, tool, host). */
-export function buildFixPrompt(entry: CatalogEntry, tool: FixTool, host?: string): string {
+export function buildFixPrompt(entry: FixableEntry, tool: FixTool, host?: string): string {
   const lines: string[] = [INTRO[tool](entry), ''];
   if (host) lines.push(`Scanned site: ${host}`, '');
   lines.push(`Why it matters: ${entry.summary}`, '');

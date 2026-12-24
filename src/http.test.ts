@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { handleMcpHttpRequest, MAX_REQUEST_BYTES, type HttpOptions } from './http.js';
+import { handleMcpHttpRequest, MAX_BATCH_MESSAGES, MAX_REQUEST_BYTES, type HttpOptions } from './http.js';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
 const grade = {
@@ -71,6 +71,15 @@ describe('remote MCP endpoint', () => {
     expect(response.status).toBe(405);
     expect(response.headers.get('mcp-session-id')).toBeNull();
     expect(((await response.json()) as { error: { code: number } }).error.code).toBe(-32000);
+  });
+
+  it('refuses a batch that would hide many tool calls behind one request', async () => {
+    const messages: string[] = [];
+    const endpoint = await start({ onMessage: (method) => messages.push(method) });
+    const body = JSON.stringify(Array.from({ length: MAX_BATCH_MESSAGES + 1 }, (_, id) => ({ jsonrpc: '2.0', id, method: 'tools/call', params: { name: 'scan_url', arguments: { url: 'example.org' } } })));
+    const response = await fetch(endpoint, { method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' }, body });
+    expect(response.status).toBe(400);
+    expect(messages).toEqual([]);
   });
 
   it('refuses oversized and malformed bodies with JSON-RPC errors', async () => {

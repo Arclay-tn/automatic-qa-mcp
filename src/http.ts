@@ -4,6 +4,8 @@ import type { ClientOptions } from './api.js';
 import { createServer } from './server.js';
 
 export const MAX_REQUEST_BYTES = 64 * 1024;
+/** Rate limits count requests, so one request may not carry hundreds of tool calls. Newer protocol versions have no batches. */
+export const MAX_BATCH_MESSAGES = 10;
 
 export interface HttpOptions extends ClientOptions {
   /** Called once per JSON-RPC message with its method and, for tools/call, the tool name (for logs and counters). */
@@ -75,6 +77,10 @@ export async function handleMcpHttpRequest(request: IncomingMessage, response: S
     response.setHeader('connection', 'close');
     if (error instanceof BodyError) rpcError(response, error.status, error.code, error.message);
     else rpcError(response, 400, -32600, 'The request body could not be read.');
+    return;
+  }
+  if (Array.isArray(body) && body.length > MAX_BATCH_MESSAGES) {
+    rpcError(response, 400, -32600, `Send at most ${MAX_BATCH_MESSAGES} messages in one request.`);
     return;
   }
   describeMessages(body, options.onMessage);

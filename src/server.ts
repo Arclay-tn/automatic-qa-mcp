@@ -4,7 +4,7 @@ import type { ClientOptions } from './api.js';
 import { handleExplainFinding, handleFixPrompt, handleScanUrl } from './handlers.js';
 import { TOOLS } from './prompts.js';
 
-export const SERVER_VERSION = '0.2.0';
+export const SERVER_VERSION = '0.3.0';
 
 export function createServer(options: ClientOptions = {}): McpServer {
   const server = new McpServer({ name: 'automatic-qa', version: SERVER_VERSION });
@@ -25,18 +25,18 @@ export function createServer(options: ClientOptions = {}): McpServer {
     'explain_finding',
     {
       title: 'Explain a finding',
-      description: 'Plain-language explanation and fix steps for a finding id returned by scan_url (for example header.csp or leak.supabase_service_role).',
+      description: 'Plain-language explanation of a finding id returned by scan_url (for example header.csp or leak.supabase_service_role), and how to verify it is gone. Fix steps are included for exposed keys, missing HTTPS and header.hsts; for the rest it says where the fix is.',
       inputSchema: { id: z.string().min(1).max(80).describe('Finding id from scan_url') },
       annotations: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
     },
-    (args) => handleExplainFinding(args)
+    (args) => handleExplainFinding(args, options)
   );
 
   server.registerTool(
     'fix_prompt',
     {
       title: 'Ready-to-paste fix prompt',
-      description: 'Build a concrete prompt that makes an AI coding tool fix one finding. Tailored for lovable, cursor, bolt or claude-code.',
+      description: 'Build a concrete prompt that makes an AI coding tool fix one finding. Free for exposed keys, missing HTTPS and header.hsts. For other findings it returns the explanation, a link to the paid audit that includes their fixes and, for headers, a free guide. Tailored for lovable, cursor, bolt or claude-code.',
       inputSchema: {
         finding: z.union([z.string().min(1).max(80), z.object({ id: z.string().min(1).max(80) })]).describe('Finding id (or a finding object with an id) from scan_url'),
         tool: z.enum(TOOLS).describe('The AI coding tool that will apply the fix'),
@@ -44,7 +44,7 @@ export function createServer(options: ClientOptions = {}): McpServer {
       },
       annotations: { readOnlyHint: true, openWorldHint: false, idempotentHint: true },
     },
-    (args) => handleFixPrompt(args)
+    (args) => handleFixPrompt(args, options)
   );
 
   return server;

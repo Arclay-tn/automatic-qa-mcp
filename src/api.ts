@@ -13,6 +13,8 @@ export interface GradeResult {
   missing: string[];
   percentile: number;
   headers: Record<string, unknown>;
+  /** Absent headers whose job is partly done by a <meta> tag or by the HSTS preload list. */
+  covered?: { header: string; by: 'meta' | 'preload' }[];
   benchmark?: { sites: number; average: number; measuredOn: string };
 }
 

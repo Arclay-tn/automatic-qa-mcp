@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { CATALOG } from './catalog.js';
 import { handleExplainFinding, handleFixPrompt, handleScanUrl } from './handlers.js';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status });
@@ -52,6 +53,13 @@ describe('scan_url handler', () => {
     expect(summary.limits).toMatch(/not a penetration test/);
   });
 
+  it('does not call a policy missing when the page sets it or browsers preload it', async () => {
+    const covered = [{ header: 'Content-Security-Policy', by: 'meta' }];
+    const result = await handleScanUrl({ url: 'demo.example.org' }, { fetchImpl: mockFetch({ grade: json({ ...grade, covered }), leaks: json(leaks) }) });
+    const csp = JSON.parse(result.content[0].text).findings.find((f: { id: string }) => f.id === 'header.csp');
+    expect(csp).toEqual({ id: 'header.csp', title: 'Content-Security-Policy is set in a <meta> tag, not as a header', severity: 'info' });
+  });
+
   it('flags a non-HTTPS homepage', async () => {
     const result = await handleScanUrl({ url: 'demo.example.org' }, { fetchImpl: mockFetch({ grade: json({ ...grade, https: false }), leaks: json({ ...leaks, findings: [], sourceMaps: 0 }) }) });
     expect(JSON.parse(result.content[0].text).findings.map((f: { id: string }) => f.id)).toContain('https.missing');
@@ -97,9 +105,27 @@ describe('explain_finding handler', () => {
 });
 
 describe('fix_prompt handler', () => {
-  it('accepts a finding object', () => {
-    const result = handleFixPrompt({ finding: { id: 'header.csp' }, tool: 'cursor' });
-    expect(result.content[0].text).toContain('Content-Security-Policy-Report-Only');
+  it('accepts a finding object and gives the complete free fix for keys, missing HTTPS and the one header example', () => {
+    expect(handleFixPrompt({ finding: { id: 'header.hsts' }, tool: 'cursor' }).content[0].text).toContain('Strict-Transport-Security: max-age=31536000');
+    expect(handleFixPrompt({ finding: 'https.missing', tool: 'cursor' }).content[0].text).toContain('Steps:');
+    for (const entry of CATALOG.filter((item) => item.id.startsWith('leak.'))) expect(handleFixPrompt({ finding: entry.id, tool: 'bolt' }).content[0].text, entry.id).toContain('Steps:');
+  });
+  it('says plainly that another fix is paid, links the audit for the scanned site and the free guide, and shows no fix', () => {
+    const options = { baseUrl: 'http://127.0.0.1:42351', publicUrl: 'https://automatic-qa.arclay.tn' };
+    for (const id of ['header.csp', 'header.frame-protection', 'source-maps']) {
+      const result = handleFixPrompt({ finding: id, tool: 'cursor', host: 'demo.example.org' }, options);
+      const text = result.content[0].text;
+      expect(result.isError).toBeUndefined();
+      expect(text).toContain('part of the paid one-off audit');
+      expect(text).toContain('https://automatic-qa.arclay.tn/audit?');
+      expect(text.includes('https://automatic-qa.arclay.tn/guides/security-headers')).toBe(id !== 'source-maps');
+      expect(text).not.toMatch(/Steps:|add_header|default-src|127\.0\.0\.1/);
+      expect(handleExplainFinding({ id }, options).content[0].text).not.toMatch(/How to fix:|default-src/);
+    }
+  });
+  it('puts only a public hostname in the link', () => {
+    expect(handleFixPrompt({ finding: 'header.csp', tool: 'cursor', host: 'my-app.lovable.app' }).content[0].text).toContain('site=my-app.lovable.app');
+    expect(handleFixPrompt({ finding: 'header.csp', tool: 'cursor', host: 'http://169.254.169.254/' }).content[0].text).not.toContain('169.254');
   });
   it('rejects unknown tool and finding', () => {
     expect(handleFixPrompt({ finding: 'header.csp', tool: 'vim' as never }).isError).toBe(true);
