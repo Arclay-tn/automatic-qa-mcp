@@ -54,6 +54,18 @@ export function monitorUrl(host: string, baseUrl = 'https://automatic-qa.arclay.
   return withUtm(url, attribution, 'monitor');
 }
 
+/** Order page of the one-off audit, for the scanned site when it is known. */
+export function auditUrl(host: string | undefined, baseUrl = 'https://automatic-qa.arclay.tn'): string {
+  const url = new URL('/audit', baseUrl);
+  if (host) url.searchParams.set('site', host);
+  url.searchParams.set('source', 'mcp');
+  return url.href;
+}
+
+/** Links shown to the user use the public site, never the loopback address the server itself calls. */
+export const publicBase = (options: ClientOptions): string | undefined =>
+  options.publicUrl ? new URL(options.publicUrl).origin : options.baseUrl ? resolveBaseUrl(options.baseUrl) : undefined;
+
 export function summarize(grade: GradeResult, leaks: LeakResult | null, leakNote?: string, baseUrl?: string, attribution?: Attribution): ScanSummary {
   const findings: ScanFinding[] = [];
   const add = (id: string, detail?: string) => {
@@ -63,7 +75,9 @@ export function summarize(grade: GradeResult, leaks: LeakResult | null, leakNote
   if (!grade.https) add('https.missing');
   for (const label of grade.missing) {
     const id = HEADER_LABEL_TO_ID[label];
-    if (id) add(id);
+    const cover = grade.covered?.find((item) => item.header === label);
+    if (id && cover) findings.push({ id, title: cover.by === 'meta' ? `${label} is set in a <meta> tag, not as a header` : `${label} is not sent, but browsers already use HTTPS for this address (preload list)`, severity: 'info' });
+    else if (id) add(id);
   }
   if (leaks) {
     for (const leak of leaks.findings) {
@@ -101,7 +115,5 @@ export async function scanUrl(url: string, options: ClientOptions = {}): Promise
   const [grade, leaks] = await Promise.allSettled([fetchGrade(host, options), fetchLeaks(host, options)]);
   if (grade.status === 'rejected') throw grade.reason;
   const note = leaks.status === 'rejected' ? (leaks.reason instanceof Error ? leaks.reason.message : 'The exposed-keys check failed.') : undefined;
-  // publicUrl only builds links shown to the user (never fetched), so a plain-http staging origin is fine here.
-  const publicBase = options.publicUrl ? new URL(options.publicUrl).origin : options.baseUrl ? resolveBaseUrl(options.baseUrl) : undefined;
-  return summarize(grade.value, leaks.status === 'fulfilled' ? leaks.value : null, note, publicBase, options.attribution);
+  return summarize(grade.value, leaks.status === 'fulfilled' ? leaks.value : null, note, publicBase(options), options.attribution);
 }

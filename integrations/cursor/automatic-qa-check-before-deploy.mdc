@@ -12,7 +12,7 @@ When the user asks to deploy, ship, launch or run a security or pre-launch check
    - With the `automatic-qa` MCP server connected: call `scan_url`.
    - Without it: GET `https://automatic-qa.arclay.tn/api/grade?host=<hostname>` and `https://automatic-qa.arclay.tn/api/leak-check?host=<hostname>` (no key needed; a 429 means wait a minute).
 3. Report the score (x of 7) and the findings, most severe first. Report link: `https://automatic-qa.arclay.tn/tools/website-security-grade?host=<hostname>`.
-4. Fix critical and high first. A leaked `service_role`, OpenAI, Stripe or GitHub key must be rotated by the user in the provider dashboard; say so, then move the key to server-side code. With the MCP server, call `fix_prompt` (`tool: "cursor"`) for each finding id and follow it.
+4. Fix critical and high first. A leaked `service_role`, OpenAI, Stripe or GitHub key must be rotated by the user in the provider dashboard; say so, then move the key to server-side code. With the MCP server, call `fix_prompt` (`tool: "cursor"`) for each finding id. Exposed keys, missing HTTPS and HSTS come with a complete free fix: follow it. For other findings the tool links the paid audit: say which findings those are, do not order anything, and use the rules below.
 5. Send headers from the layer that serves the site (vercel.json, `_headers`, next.config, nginx, the server). Reuse the project's existing mechanism.
 6. After deploying, scan again and confirm the findings are gone. State what remains.
 
