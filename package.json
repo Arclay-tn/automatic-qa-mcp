@@ -1,6 +1,6 @@
 {
   "name": "@arclay/automatic-qa-mcp",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "MCP server that scans a public website with the free Automatic QA grader and explains each finding, with free fix prompts for exposed keys, missing HTTPS and HSTS.",
   "mcpName": "tn.arclay/automatic-qa",
   "type": "module",

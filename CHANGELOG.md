@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.4.0 (25 December 2026)
+
+- Each result has one next step that says what the free result covered and what the paid one-off audit adds, with a link that names the tool (`utm_source=mcp`, `utm_medium=tool`, `utm_campaign=<tool>`): `scan_url` in the new field `audit`, `explain_finding` at the end of its text, `fix_prompt` in a second text block, so the first block is still only the prompt.
+- When `scan_url` finds nothing to fix, `audit` says only that, and names what was not checked.
+- `explain_finding` takes an optional `host` for that link.
+
 ## 0.3.0
 
 Runs on the hosted server (`https://automatic-qa.arclay.tn/mcp`).

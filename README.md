@@ -14,6 +14,8 @@ Then ask: "Check my-app.lovable.app, tell me what is wrong and fix what you can.
 
 Every finding is explained for free. Complete fixes are free for exposed keys, missing HTTPS and HSTS. The fixes for the other headers and for source maps are not in this server: they are part of a [$49 one-off audit](https://automatic-qa.arclay.tn/audit?source=mcp). The scan is the same as the free [Automatic QA grader](https://automatic-qa.arclay.tn/tools/website-security-grade).
 
+Disclosure: Arclay makes this server and sells that audit. Every `explain_finding` and `fix_prompt` answer, and every `scan_url` result with something to fix, also points to the $49 audit, with a link.
+
 What it checks (homepage only, non-destructive, not a penetration test):
 
 - 7 security response headers: HSTS, Content-Security-Policy, X-Content-Type-Options, clickjacking protection, Referrer-Policy, Permissions-Policy, Cross-Origin-Opener-Policy.
@@ -23,9 +25,9 @@ What it checks (homepage only, non-destructive, not a penetration test):
 
 | Tool | Input | Result |
 | --- | --- | --- |
-| `scan_url` | `url` (3 to 300 characters; only the homepage is read) | Score out of 7, findings with ids and severity, a link to the report and a link to start a free workspace |
-| `explain_finding` | `id` | What the finding means, why it matters and how to check that it is gone. Fix steps for the free fixes below |
-| `fix_prompt` | `finding` (id, or an object with an `id`), `tool` (`lovable`, `cursor`, `bolt`, `claude-code`), optional `host` | A ready-to-paste prompt for the free fixes below. For any other finding: the explanation and a link to the paid audit, and no fix |
+| `scan_url` | `url` (3 to 300 characters; only the homepage is read) | Score out of 7, findings with ids and severity, a link to the report, a link to start a free workspace, and `audit`: what the check covered and, when there is something to fix, a link to the paid audit |
+| `explain_finding` | `id`, optional `host` (fills in the site on the audit link) | What the finding means, why it matters and how to check that it is gone. Fix steps for the free fixes below, and a link to the paid audit |
+| `fix_prompt` | `finding` (id, or an object with an `id`), `tool` (`lovable`, `cursor`, `bolt`, `claude-code`), optional `host` | A ready-to-paste prompt for the free fixes below, and a second text block with a link to the paid audit. For any other finding: the explanation and a link to the paid audit, and no fix |
 
 ### What is free and what is paid
 
