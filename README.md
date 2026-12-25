@@ -1,5 +1,7 @@
 # Automatic QA MCP server
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-arclay-tn-automatic-qa-mcp-89323a72/badge.svg)](https://www.tensorblock.co/mcp/servers/github-arclay-tn-automatic-qa-mcp-89323a72)
+
 [Install page](https://automatic-qa.arclay.tn/integrations/mcp) · Hosted endpoint: `https://automatic-qa.arclay.tn/mcp` · MCP registry: `tn.arclay/automatic-qa`
 
 This repository mirrors `packages/mcp` from the Automatic QA codebase.
