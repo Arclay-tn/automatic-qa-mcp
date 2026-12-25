@@ -58,6 +58,7 @@ describe('remote MCP endpoint', () => {
     expect(summary.reportUrl).toBe(
       'https://automatic-qa.arclay.tn/tools/website-security-grade?host=demo.example.org&utm_source=mcp&utm_medium=remote&utm_campaign=scan_url'
     );
+    expect(summary.audit).toContain('https://automatic-qa.arclay.tn/audit?site=demo.example.org&utm_source=mcp&utm_medium=tool&utm_campaign=scan_url');
     expect(summary.monitorUrl).toContain('https://automatic-qa.arclay.tn/signup?site=https%3A%2F%2Fdemo.example.org&utm_source=mcp&utm_medium=remote');
     expect(seen.every((call) => call.url.startsWith('http://127.0.0.1:9/api/'))).toBe(true);
     expect(seen.every((call) => call.headers['x-real-ip'] === '203.0.113.9')).toBe(true);

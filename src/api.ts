@@ -60,6 +60,8 @@ export interface ClientOptions {
   /** Extra request headers sent to the grader (the remote endpoint forwards the caller's address for rate limits). */
   headers?: Record<string, string>;
   attribution?: Attribution;
+  /** Price of the one-off audit as the order page shows it, e.g. "$49". The hosted server passes it; without it no price is named. */
+  auditPrice?: string;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
 }
