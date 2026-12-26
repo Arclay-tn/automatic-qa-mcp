@@ -1,6 +1,6 @@
 # Automatic QA MCP server
 
-[Install page](https://automatic-qa.arclay.tn/integrations/mcp) · Hosted endpoint: `https://automatic-qa.arclay.tn/mcp` · MCP registry: `tn.arclay/automatic-qa`
+[Install page](https://automatic-qa.arclay.tn/integrations/mcp?utm_source=github&utm_medium=readme&utm_campaign=automatic-qa-mcp) · Hosted endpoint: `https://automatic-qa.arclay.tn/mcp` · MCP registry: `tn.arclay/automatic-qa`
 
 This repository mirrors `packages/mcp` from the Automatic QA codebase.
 
@@ -12,7 +12,7 @@ claude mcp add --transport http automatic-qa https://automatic-qa.arclay.tn/mcp
 
 Then ask: "Check my-app.lovable.app, tell me what is wrong and fix what you can."
 
-Every finding is explained for free. Complete fixes are free for exposed keys, missing HTTPS and HSTS. The fixes for the other headers and for source maps are not in this server: they are part of a [$49 one-off audit](https://automatic-qa.arclay.tn/audit?source=mcp). The scan is the same as the free [Automatic QA grader](https://automatic-qa.arclay.tn/tools/website-security-grade).
+Every finding is explained for free. Complete fixes are free for exposed keys, missing HTTPS and HSTS. The fixes for the other headers and for source maps are not in this server: they are part of a [$49 one-off audit](https://automatic-qa.arclay.tn/audit?source=mcp&utm_source=github&utm_medium=readme&utm_campaign=automatic-qa-mcp). The scan is the same as the free [Automatic QA grader](https://automatic-qa.arclay.tn/tools/website-security-grade?utm_source=github&utm_medium=readme&utm_campaign=automatic-qa-mcp).
 
 Disclosure: Arclay makes this server and sells that audit. Every `explain_finding` and `fix_prompt` answer, and every `scan_url` result with something to fix, also points to the $49 audit, with a link.
 
@@ -36,7 +36,7 @@ What it checks (homepage only, non-destructive, not a penetration test):
 | Every `leak.*` id, including the Supabase anon key (Row Level Security steps) and the Google browser key (restriction steps) | free | free |
 | `https.missing` | free | free |
 | `header.hsts` | free | free, with snippets for Vercel, Netlify/Cloudflare Pages, Next.js and nginx |
-| The six other `header.*` ids | free, with a link to a [free guide](https://automatic-qa.arclay.tn/guides/security-headers) that has common starting values | paid |
+| The six other `header.*` ids | free, with a link to a [free guide](https://automatic-qa.arclay.tn/guides/security-headers?utm_source=github&utm_medium=readme&utm_campaign=automatic-qa-mcp) that has common starting values | paid |
 | `source-maps` | free | paid |
 
 The server has no sign-in, so it cannot recognise a customer: people on a paid plan get the same answers as everyone else. Paid fixes are delivered elsewhere: in the report of the $49 audit (one site, up to 50 pages in a real browser), or in the Automatic QA app on the Pro and Team plans.
@@ -47,7 +47,7 @@ Finding ids: `header.hsts`, `header.csp`, `header.x-content-type-options`, `head
 
 ### Hosted (recommended): nothing to install
 
-The server runs at `https://automatic-qa.arclay.tn/mcp` (Streamable HTTP, stateless, no account, no key). Install page: https://automatic-qa.arclay.tn/integrations/mcp
+The server runs at `https://automatic-qa.arclay.tn/mcp` (Streamable HTTP, stateless, no account, no key). Install page: https://automatic-qa.arclay.tn/integrations/mcp?utm_source=github&utm_medium=readme&utm_campaign=automatic-qa-mcp
 
 Claude Code:
 
